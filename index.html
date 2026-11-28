@@ -7,8 +7,8 @@
   <title>Dr. Chaos</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
-  <script type="module" crossorigin src="./assets/index-CQLqrHLK.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-DmTOLXCF.css">
+  <script type="module" crossorigin src="./assets/index-CqkSyDZ4.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BgV8Cny4.css">
 </head>
 <body>
   <div id="stage"></div>
@@ -28,6 +28,7 @@
     <div class="dead-line"><b id="dead">0</b><label data-i18n="status.dead"></label></div>
     <div class="bar"><i id="deadBar"></i></div>
     <div class="sea-gauge hidden" id="seaGauge"><label data-i18n="status.sea"></label><b></b></div>
+    <div class="sea-gauge sick-gauge hidden" id="sickGauge"><label data-i18n="status.sick"></label><b></b></div>
     <div class="winter hidden" id="winter" data-i18n="status.winter"></div>
   </header>
 
@@ -46,6 +47,7 @@
       <button data-speed="10">10×</button>
       <button data-speed="100">100×</button>
       <button data-speed="1000">1000×</button>
+      <button data-speed="10000">10k×</button>
     </div>
     <button class="mrow tm-row-btn" id="btnTime"><span data-icon="time"></span><span data-i18n="tools.time"></span></button>
     <button class="mrow" id="btnHome"><span data-icon="orbit"></span><span data-i18n="tools.home"></span></button>
@@ -71,6 +73,7 @@
         <button data-kind="rock"><span data-icon="asteroid"></span></button>
         <button data-kind="ice"><span data-icon="ice"></span></button>
         <button data-kind="boil"><span data-icon="wave"></span></button>
+        <button data-kind="plague"><span data-icon="virus"></span></button>
       </span>
       <span id="wName"></span>
       <b id="wSize"></b>
@@ -89,6 +92,11 @@
           <button data-v="comet" data-i18n="comp.comet"></button>
           <button data-v="ice" data-i18n="comp.ice"></button>
         </div>
+      </div>
+      <div class="tune-grid plague-grid">
+        <label><span data-i18n="tune.r0"></span> <b id="vR0"></b><input type="range" id="sR0" min="0.8" max="20" step="0.1" /></label>
+        <label><span data-i18n="tune.ifr"></span> <b id="vIfr"></b><input type="range" id="sIfr" min="0" max="1000" /></label>
+        <label><span data-i18n="tune.travel"></span> <b id="vTravel"></b><input type="range" id="sTravel" min="0" max="100" /></label>
       </div>
       <div id="stats"></div>
     </div>
