@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050208" />
+  <title>Dr. Chaos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <script type="module" crossorigin src="./assets/index-DQDQp64q.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CpfbTTWM.css">
+</head>
+<body>
+  <div id="stage"></div>
+  <div id="vignette"></div>
+  <div id="flash"></div>
+  <div id="warp"><div class="warp-rings"></div><div class="warp-text" data-i18n="tm.warp"></div></div>
+
+  <!-- NEWS TICKER -->
+  <div id="ticker">
+    <div class="ticker-tag"><span class="dot"></span><span id="tickerTag" data-i18n="ticker.tag"></span></div>
+    <div class="ticker-viewport"><div id="tickerTrack"></div></div>
+  </div>
+
+  <!-- STATUS: just the score -->
+  <header id="status">
+    <div class="logo">DR.<span>CHAOS</span></div>
+    <div class="dead-line"><b id="dead">0</b><label data-i18n="status.dead"></label></div>
+    <div class="bar"><i id="deadBar"></i></div>
+    <div class="winter hidden" id="winter" data-i18n="status.winter"></div>
+  </header>
+
+  <!-- MENU -->
+  <button class="hexbtn" id="btnMenu" data-i18n-title="menu.open" aria-expanded="false"><span data-icon="menu"></span></button>
+  <div id="menu" class="panel hidden">
+    <div class="target">
+      <span class="ico" data-icon="target"></span>
+      <input id="search" list="cityList" data-i18n-placeholder="tools.search" autocomplete="off" spellcheck="false" />
+      <datalist id="cityList"></datalist>
+    </div>
+    <div class="menu-label" data-i18n="time.label"></div>
+    <div class="seg timeseg" id="timeCtl">
+      <button data-speed="0" data-i18n-title="time.pause"><span data-icon="pause"></span></button>
+      <button data-speed="1" class="on">1×</button>
+      <button data-speed="10">10×</button>
+      <button data-speed="100">100×</button>
+      <button data-speed="1000">1000×</button>
+    </div>
+    <button class="mrow tm-row-btn" id="btnTime"><span data-icon="time"></span><span data-i18n="tools.time"></span></button>
+    <button class="mrow" id="btnHome"><span data-icon="orbit"></span><span data-i18n="tools.home"></span></button>
+    <button class="mrow" id="btnSun"><span data-icon="sun"></span><span data-i18n="menu.daylight"></span><i class="sw"></i></button>
+    <button class="mrow on" id="btnSound"><span data-icon="sound"></span><span data-i18n="menu.sound"></span><i class="sw"></i></button>
+    <button class="mrow" id="btnHelp"><span data-icon="help"></span><span data-i18n="tools.help"></span></button>
+    <div class="seg langseg menu-lang"><button data-lang="en">English</button><button data-lang="fi">Suomi</button></div>
+    <div class="menu-stats">
+      <div><label data-i18n="status.pop"></label><b id="pop"></b></div>
+      <div><label data-i18n="status.cities"></label><b id="citiesLost">0</b></div>
+      <div><label data-i18n="status.impacts"></label><b id="impactCount">0</b></div>
+      <div id="readout"></div>
+      <div id="attribFull"></div>
+    </div>
+  </div>
+
+  <div id="log"></div>
+
+  <!-- ARSENAL: one info line + a row of rocks -->
+  <div id="arsenal">
+    <div id="detail">
+      <span id="wName"></span>
+      <b id="wSize"></b>
+      <span id="wThreat"></span>
+      <button id="btnTune" data-i18n-title="detail.tune"><span data-icon="tune"></span></button>
+    </div>
+    <div id="tune" class="panel hidden">
+      <div id="wCmp"></div>
+      <div class="tune-grid">
+        <label><span data-i18n="tune.diameter"></span> <b id="vDiam"></b><input type="range" id="sDiam" min="0" max="1000" /></label>
+        <label><span data-i18n="tune.velocity"></span> <b id="vVel"></b><input type="range" id="sVel" min="11" max="72" step="1" /></label>
+        <label><span data-i18n="tune.angle"></span> <b id="vAng"></b><input type="range" id="sAng" min="5" max="90" step="1" /></label>
+        <div class="seg" id="sComp">
+          <button data-v="stony" data-i18n="comp.stony"></button>
+          <button data-v="iron" data-i18n="comp.iron"></button>
+          <button data-v="comet" data-i18n="comp.comet"></button>
+          <button data-v="ice" data-i18n="comp.ice"></button>
+        </div>
+      </div>
+      <div id="stats"></div>
+    </div>
+    <div id="weapons"></div>
+  </div>
+
+  <!-- BRIEFING -->
+  <div id="help" class="modal hidden">
+    <div class="dossier panel">
+      <div class="stamp">TOP SECRET</div>
+      <h2 data-i18n="help.title"></h2>
+      <p data-i18n="help.p1"></p>
+      <ul>
+        <li data-i18n-html="help.c1"></li>
+        <li data-i18n-html="help.c2"></li>
+        <li data-i18n-html="help.c3"></li>
+        <li data-i18n-html="help.c4"></li>
+        <li data-i18n-html="help.c5"></li>
+      </ul>
+      <p class="dim" data-i18n="help.note"></p>
+      <div class="modal-actions">
+        <div class="seg langseg"><button data-lang="en">English</button><button data-lang="fi">Suomi</button></div>
+        <button id="btnHelpClose" class="cta" data-i18n="help.go"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TIME MACHINE -->
+  <div id="timeMachine" class="modal hidden">
+    <div class="tm panel">
+      <div class="tm-head">
+        <svg class="tm-dial" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="44" />
+          <circle cx="50" cy="50" r="34" class="inner" />
+          <g class="ticks"></g>
+          <line x1="50" y1="50" x2="50" y2="20" class="hand h1" />
+          <line x1="50" y1="50" x2="72" y2="50" class="hand h2" />
+          <circle cx="50" cy="50" r="3" class="hub" />
+        </svg>
+        <div>
+          <div class="tm-model" data-i18n="tm.model"></div>
+          <h2 data-i18n="tm.title"></h2>
+        </div>
+      </div>
+      <p data-i18n="tm.desc"></p>
+      <div class="tm-label" data-i18n="tm.timeline"></div>
+      <div id="tmList"></div>
+      <input type="range" id="tmSlider" min="0" max="0" value="0" />
+      <div id="tmTarget"></div>
+      <div class="modal-actions">
+        <button id="tmCancel" class="ghost" data-i18n="tm.cancel"></button>
+        <button id="tmEngage" class="cta" data-i18n="tm.engage"></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="attrib">Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community</div>
+</body>
+</html>
