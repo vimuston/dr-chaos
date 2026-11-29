@@ -4204,13 +4204,19 @@ void main() {
     if (uSeaLevel > 0.0) {
       // rising sea: today's oceans stay, lowlands drown under murky, then deep water
       float flooded = below * (1.0 - seaE);
-      // shallow: silty water with the drowned land faintly visible; deep: open-ocean blue
-      vec3 murk = mix(vec3(0.035, 0.075, 0.07), base * vec3(0.35, 0.45, 0.45), 0.4 * (1.0 - smoothstep(0.0, 12.0, depth)));
-      vec3 deep = vec3(0.010, 0.028, 0.060);
-      vec3 wcol = mix(murk, deep, smoothstep(3.0, 120.0, depth));
-      float shore = (1.0 - smoothstep(0.0, 4.0, depth)) * flooded;
+      // colours matched to the satellite imagery's own sea by depth, so new and old oceans blend:
+      // shelf teal (≈ North Sea), slope blue-teal, open-ocean blue (≈ mid-Atlantic)
+      vec3 shelfC = vec3(0.027, 0.150, 0.200), slopeC = vec3(0.010, 0.085, 0.125), oceanC = vec3(0.002, 0.040, 0.072);
+      vec3 wcol = mix(shelfC, slopeC, smoothstep(30.0, 180.0, depth));
+      wcol = mix(wcol, oceanC, smoothstep(180.0, 1500.0, depth));
+      // gentle large-scale variation, like the imagery's (otherwise new seas read as flat paint)
+      float wv = fbm(lp0 * 0.004 + 3.7, pix0 * 0.004);
+      wcol *= 0.88 + 0.24 * wv;
+      // the first metres: drowned land shows through turquoise shallows
+      wcol = mix(wcol, base * vec3(0.40, 0.70, 0.75) + vec3(0.0, 0.03, 0.05), 0.3 * (1.0 - smoothstep(0.0, 10.0, depth)));
+      float shore = (1.0 - smoothstep(0.0, 3.0, depth)) * flooded;
       col = mix(col, wcol, flooded);
-      col = mix(col, vec3(0.30, 0.28, 0.22), shore * 0.35); // silty fringe
+      col = mix(col, vec3(0.30, 0.28, 0.22), shore * 0.2); // silty fringe
       water = max(max(seaE, below), heur);
       lightsKill = max(lightsKill, flooded);
     } else {
