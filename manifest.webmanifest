@@ -1,0 +1,16 @@
+{
+  "name": "Dr. Chaos",
+  "short_name": "Dr. Chaos",
+  "description": "Rain asteroids, ice moons and plagues on a real Earth.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#050208",
+  "theme_color": "#050208",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

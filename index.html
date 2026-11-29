@@ -5,10 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#050208" />
   <title>Dr. Chaos</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
-  <script type="module" crossorigin src="./assets/index-BkgCP4nk.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CHkMcCbf.css">
+  <script type="module" crossorigin src="./assets/index-DrbLKicm.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-B50g3bQh.css">
 </head>
 <body>
   <div id="stage"></div>
@@ -30,6 +35,7 @@
     <div class="bar"><i id="deadBar"></i></div>
     <div class="sea-gauge hidden" id="seaGauge"><label data-i18n="status.sea"></label><b></b></div>
     <div class="sea-gauge sick-gauge hidden" id="sickGauge"><label data-i18n="status.sick"></label><b></b></div>
+    <div class="sea-gauge sun-gauge hidden" id="sunGauge"><label data-i18n="status.sun"></label><b></b></div>
     <div class="winter hidden" id="winter" data-i18n="status.winter"></div>
   </header>
 
@@ -49,11 +55,21 @@
       <button data-speed="86400" data-i18n="speed.2s" data-i18n-title="speed.2t"></button>
       <button data-speed="2592000" data-i18n="speed.3s" data-i18n-title="speed.3t"></button>
     </div>
+    <div class="menu-label" data-i18n="quality.label"></div>
+    <div class="seg" id="qualCtl">
+      <button data-q="auto" data-i18n="quality.auto"></button>
+      <button data-q="low" data-i18n="quality.low"></button>
+      <button data-q="medium" data-i18n="quality.medium"></button>
+      <button data-q="high" data-i18n="quality.high"></button>
+    </div>
     <button class="mrow tm-row-btn" id="btnTime"><span data-icon="time"></span><span data-i18n="tools.time"></span></button>
     <button class="mrow" id="btnHome"><span data-icon="orbit"></span><span data-i18n="tools.home"></span></button>
     <button class="mrow" id="btnSun"><span data-icon="sun"></span><span data-i18n="menu.daylight"></span><i class="sw"></i></button>
     <button class="mrow on" id="btnSound"><span data-icon="sound"></span><span data-i18n="menu.sound"></span><i class="sw"></i></button>
+    <button class="mrow hidden" id="btnInstall"><span data-icon="orbit"></span><span data-i18n="menu.install"></span></button>
     <button class="mrow" id="btnHelp"><span data-icon="help"></span><span data-i18n="tools.help"></span></button>
+    <div class="seg savesg"><button id="btnExport" data-i18n="menu.export" data-i18n-title="menu.exportT"></button><button id="btnImport" data-i18n="menu.import" data-i18n-title="menu.importT"></button></div>
+    <input type="file" id="importFile" accept=".json,application/json" hidden />
     <div class="seg langseg menu-lang"><button data-lang="en">English</button><button data-lang="fi">Suomi</button></div>
     <div class="menu-stats">
       <div><label data-i18n="status.pop"></label><b id="pop"></b></div>
