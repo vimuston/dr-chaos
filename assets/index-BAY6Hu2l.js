@@ -4692,9 +4692,30 @@ void main() {
     // ---- shockwave ring + initial flash ----
     if (realAge >= 0.0 && realAge < 6.0) {
       float ringR = lightR * 1.1 * (1.0 - exp(-realAge / 0.9));
-      float ringW = max(pix * 2.5, ringR * 0.035 + 0.01);
-      float ring = exp(-pow((d - ringR) / ringW, 2.0)) * (1.0 - smoothstep(0.5, 4.5, realAge));
-      emit += vec3(1.0, 0.92, 0.8) * ring * 1.4;
+      // the front isn't a perfect circle: lobes from an uneven blast, wrinkles from the ground, and it
+      // lags where it has to climb over mountains
+      vec3 rdS = dv - c * dot(dv, c);
+      rdS = rdS / max(length(rdS), 1e-9);
+      float lobe = fbm(rdS * 2.2 + seed, 0.0) - 0.5;
+      float wrinkle = vnoise(rdS * 14.0 + seed * 3.0) - 0.5;
+      float climb = smoothstep(200.0, 3000.0, elev);
+      float ringL = ringR * (1.0 + 0.14 * lobe + 0.035 * wrinkle - 0.07 * climb);
+      float ringW = max(pix * 2.5, ringL * 0.03 + 0.01);
+      float fade = 1.0 - smoothstep(0.5, 4.5, realAge);
+      // ragged brightness: the front flares in streaks and gaps
+      float streak = fbm(vec3(rdS.xy * 9.0, realAge * 0.6) + rdS.z * 5.0 + seed, 0.0);
+      float front = exp(-pow((d - ringL) / ringW, 2.0)) * (0.3 + 1.0 * smoothstep(0.3, 0.75, streak));
+      // a weaker second front (the reflection off the ground) a little behind
+      float ring2L = ringL * 0.86 - ringW * 2.0;
+      float front2 = exp(-pow((d - ring2L) / (ringW * 1.6), 2.0)) * 0.3 * smoothstep(0.35, 0.65, streak + 0.1);
+      emit += vec3(1.0, 0.92, 0.8) * (front + front2) * fade * 1.4;
+      // dust kicked up just behind the front: a churning brown-grey wake that settles
+      if (d < ringL && land > 0.5) {
+        float behind = (ringL - d) / max(ringW * 9.0, 1e-3);
+        float churn = fbm(lp / max(ringW * 3.0, pix * 4.0) + vec3(0.0, realAge * 0.5, 0.0), pix / max(ringW * 3.0, pix * 4.0));
+        float wake = exp(-behind) * smoothstep(0.35, 0.7, churn) * (1.0 - smoothstep(0.8, 5.5, realAge));
+        col = mix(col, vec3(0.42, 0.37, 0.31) * (0.7 + 0.5 * churn), wake * 0.55);
+      }
       float flashR = max(thermalR, 0.2);
       emit += mix(vec3(1.0, 0.85, 0.6), vec3(0.7, 0.85, 1.0), isIce) * exp(-realAge * 2.5) * (1.0 - smoothstep(0.0, flashR, d)) * 2.5;
     }
@@ -5174,23 +5195,47 @@ void main() {
           float a = (0.55 + 0.45 * rim) * (1.0 - smoothstep(0.5, 1.0, k));
           gl_FragColor = vec4(col, a);
           #include <colorspace_fragment>
-        }`}),this.fireball=new Re(new Us(1,4),this.fireMat),this.group.add(this.fireball),this.domeMat=new oe({transparent:!0,depthWrite:!1,blending:en,uniforms:{uA:{value:1}},vertexShader:`
+        }`}),this.fireball=new Re(new Us(1,4),this.fireMat),this.group.add(this.fireball),this.domeMat=new oe({transparent:!0,depthWrite:!1,blending:en,uniforms:{uA:{value:1},uAge:{value:0},uSeed:{value:Math.random()*100}},vertexShader:`
         #include <common>
         #include <logdepthbuf_pars_vertex>
-        varying vec3 vN; varying vec3 vV;
-        void main(){ vN = normalize(normalMatrix*normal); vec4 mv = modelViewMatrix*vec4(position,1.0); vV=-mv.xyz;
-          gl_Position = projectionMatrix*mv;
+        uniform float uSeed, uAge;
+        varying vec3 vN; varying vec3 vV; varying vec3 vP;
+        float h(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,45.164))) * 43758.5453); }
+        float n3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+          return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),
+                     mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
+        void main(){
+          vec3 q = position + uSeed;
+          float lump = (n3(q * 2.2) - 0.5) * 0.16 + (n3(q * 5.5 + uAge * 0.3) - 0.5) * 0.05;
+          vec3 p = position * (1.0 + lump);
+          p.y *= 0.8;                                   // flattened: the front hugs the ground (Mach stem)
+          vP = position;
+          vN = normalize(normalMatrix * (normal * vec3(1.0, 1.25, 1.0))); // the squashed shell's normal
+          vec4 mv = modelViewMatrix * vec4(p, 1.0); vV = -mv.xyz;
+          gl_Position = projectionMatrix * mv;
           #include <logdepthbuf_vertex>
         }`,fragmentShader:`
         #include <common>
         #include <logdepthbuf_pars_fragment>
-        uniform float uA; varying vec3 vN; varying vec3 vV;
+        uniform float uA, uAge, uSeed; varying vec3 vN; varying vec3 vV; varying vec3 vP;
+        float h(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,45.164))) * 43758.5453); }
+        float n3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+          return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),
+                     mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
         void main(){
           #include <logdepthbuf_fragment>
           float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));
-          gl_FragColor = vec4(vec3(0.9, 0.95, 1.0) * pow(f, 3.0) * uA, 1.0);
+          vec3 q = vP * 4.0 + uSeed;
+          // patchy, shimmering skin: brighter where the front is compressed, torn thin elsewhere
+          float patch = n3(q + vec3(0.0, uAge * 0.8, 0.0)) * 0.65 + n3(q * 2.7 - uAge * 1.3) * 0.35;
+          float skin = pow(f, 3.0) * (0.35 + 1.3 * smoothstep(0.3, 0.8, patch));
+          // condensation veil: milky, mottled, only in the first instants and only low over the ground
+          float veil = smoothstep(0.35, 0.75, n3(vP * 6.0 + uSeed * 2.0)) * (1.0 - smoothstep(0.0, 0.45, vP.y))
+                     * exp(-uAge * 2.2) * (0.25 + 0.5 * pow(f, 1.5));
+          vec3 col = vec3(0.9, 0.95, 1.0) * skin + vec3(0.75, 0.78, 0.8) * veil;
+          gl_FragColor = vec4(col * uA, 1.0);
           #include <colorspace_fragment>
-        }`}),this.dome=new Re(new Us(1,4),this.domeMat),this.group.add(this.dome),!e.airburst){const o=n?120:260,l=new Float32Array(o*3),c=new Float32Array(o*4);for(let d=0;d<o;d++){const p=Math.random()*Math.PI*2,g=(30+Math.random()*50)*(Math.PI/180),v=.6+Math.random()*1.2;l.set([Math.cos(p)*Math.cos(g)*v,Math.sin(g)*v,Math.sin(p)*Math.cos(g)*v],d*3),c.set([Math.random()*.3,2+Math.random()*3,.5+Math.random(),1],d*4)}const u=new we;u.setAttribute("position",new Qt(new Float32Array(o*3),3)),u.setAttribute("aVel",new Qt(l,3)),u.setAttribute("aParams",new Qt(c,4));const h=K_();a&&h.uniforms.uEmber.value.set(1.3,1.6,2),this.embers=new oo(u,h),this.embers.frustumCulled=!1,this.group.add(this.embers)}}group=new Vn;age=0;flash;fireball;fireMat;dome;domeMat;cloud=null;plumes=[];get clouds(){const t=this.cloud?[this.cloud]:[];for(const e of this.plumes)this.age>=e.delay&&t.push(e.cloud);return t}sunLocal=new P;invQ=new Dn;embers=null;life;scale;fbR;update(t,e,n,a,s,r){this.age+=t;const o=this.age,l=this.r,c=Math.max(l.thermalR*1.4,e*.08)*Math.min(1.5,.4+.15*Math.log10(1+l.energyMt*1e3));this.flash.scale.setScalar(c*(1+o*2)),this.flash.material.opacity=Math.exp(-o*3.5),this.flash.visible=o<2;const u=1-Math.exp(-o*2.5);this.fireball.scale.setScalar(this.fbR*(.2+.8*u)*(1+o*.01)),this.fireball.position.y=this.fbR*.3*Math.min(o,25)*.15,this.fireMat.uniforms.uAge.value=o,this.fireball.visible=o<this.fireMat.uniforms.uLife.value;const h=l.lightR*1.1*(1-Math.exp(-o/.9));this.dome.scale.setScalar(Math.max(.01,h*.6)),this.domeMat.uniforms.uA.value=.8*(1-Math.min(1,o/3)),this.dome.visible=o<3,this.cloud&&(this.invQ.copy(this.group.quaternion).invert(),this.sunLocal.copy(r).applyQuaternion(this.invQ),this.cloud.update(o,s,this.sunLocal,a));for(const d of this.plumes)d.frame.visible=o>=d.delay,d.frame.visible&&(this.invQ.copy(this.group.quaternion).multiply(d.frame.quaternion).invert(),this.sunLocal.copy(r).applyQuaternion(this.invQ),d.cloud.update(o-d.delay,s,this.sunLocal,a));for(const d of[this.embers]){if(!d)continue;const p=d.material.uniforms;p.uAge.value=o,p.uScale.value=this.scale*.6,p.uPxScale.value=n,p.uSun.value=a}return o<this.life}addPlumes(t,e,n,a){const s=t.clone().normalize(),r=new P().crossVectors(s,Math.abs(s.y)<.9?il:new P(1,0,0)).normalize(),o=new P().crossVectors(s,r),l=this.group.quaternion.clone().invert(),c=Math.round(Math.min(7,Math.max(2,a/160))),u=Math.log10(1+e.energyMt);for(let h=0;h<c;h++){const d=.2+.6*Math.sqrt(Math.random()),p=(h+Math.random()*.7)/c*Math.PI*2,g=d*a/At,v=s.clone().multiplyScalar(Math.cos(g)).addScaledVector(r,Math.sin(g)*Math.cos(p)).addScaledVector(o,Math.sin(g)*Math.sin(p)).normalize(),m=new Vn;m.position.copy(v).multiplyScalar(At).sub(this.group.position).applyQuaternion(l),m.quaternion.copy(l).multiply(new Dn().setFromUnitVectors(il,v));const f=e.energyMt*(.15+.5*Math.random()),b=new aa(f,Math.min(35,6+5*u),Math.min(300,60+30*u),n,!0,!0);m.add(b.mesh),m.visible=!1,this.group.add(m),this.plumes.push({frame:m,cloud:b,delay:d*3.5})}}dispose(){this.group.removeFromParent(),this.group.traverse(t=>{const e=t;e.geometry?.dispose(),e.material?.dispose?.()})}}class Q_{constructor(t,e,n){this.cities=t;const a=t.length,s=new Float32Array(a*3),r=new Float32Array(a);this.alive=new Float32Array(a).fill(1),this.dry=new Float32Array(a).fill(1),t.forEach((l,c)=>{const u=l.dir.clone().multiplyScalar(At+.3);s.set([u.x,u.y,u.z],c*3),r[c]=2.5+Math.sqrt(l.pop0/1e6)*1.1});const o=new we;o.setAttribute("position",new Qt(s,3)),o.setAttribute("aSize",new Qt(r,1)),o.setAttribute("aAlive",new Qt(this.alive,1)),o.setAttribute("aDry",new Qt(this.dry,1)),this.mat=new oe({transparent:!0,depthWrite:!1,blending:en,uniforms:{uOpacity:{value:1},uTime:{value:0},uSunDir:e,uDayAlways:n,uDpr:{value:1}},vertexShader:`
+        }`}),this.dome=new Re(new Us(1,4),this.domeMat),this.group.add(this.dome),!e.airburst){const o=n?120:260,l=new Float32Array(o*3),c=new Float32Array(o*4);for(let d=0;d<o;d++){const p=Math.random()*Math.PI*2,g=(30+Math.random()*50)*(Math.PI/180),v=.6+Math.random()*1.2;l.set([Math.cos(p)*Math.cos(g)*v,Math.sin(g)*v,Math.sin(p)*Math.cos(g)*v],d*3),c.set([Math.random()*.3,2+Math.random()*3,.5+Math.random(),1],d*4)}const u=new we;u.setAttribute("position",new Qt(new Float32Array(o*3),3)),u.setAttribute("aVel",new Qt(l,3)),u.setAttribute("aParams",new Qt(c,4));const h=K_();a&&h.uniforms.uEmber.value.set(1.3,1.6,2),this.embers=new oo(u,h),this.embers.frustumCulled=!1,this.group.add(this.embers)}}group=new Vn;age=0;flash;fireball;fireMat;dome;domeMat;cloud=null;plumes=[];get clouds(){const t=this.cloud?[this.cloud]:[];for(const e of this.plumes)this.age>=e.delay&&t.push(e.cloud);return t}sunLocal=new P;invQ=new Dn;embers=null;life;scale;fbR;update(t,e,n,a,s,r){this.age+=t;const o=this.age,l=this.r,c=Math.max(l.thermalR*1.4,e*.08)*Math.min(1.5,.4+.15*Math.log10(1+l.energyMt*1e3));this.flash.scale.setScalar(c*(1+o*2)),this.flash.material.opacity=Math.exp(-o*3.5),this.flash.visible=o<2;const u=1-Math.exp(-o*2.5);this.fireball.scale.setScalar(this.fbR*(.2+.8*u)*(1+o*.01)),this.fireball.position.y=this.fbR*.3*Math.min(o,25)*.15,this.fireMat.uniforms.uAge.value=o,this.fireball.visible=o<this.fireMat.uniforms.uLife.value;const h=l.lightR*1.1*(1-Math.exp(-o/.9));this.dome.scale.setScalar(Math.max(.01,h*.6)),this.domeMat.uniforms.uA.value=.8*(1-Math.min(1,o/3)),this.domeMat.uniforms.uAge.value=o,this.dome.visible=o<3,this.cloud&&(this.invQ.copy(this.group.quaternion).invert(),this.sunLocal.copy(r).applyQuaternion(this.invQ),this.cloud.update(o,s,this.sunLocal,a));for(const d of this.plumes)d.frame.visible=o>=d.delay,d.frame.visible&&(this.invQ.copy(this.group.quaternion).multiply(d.frame.quaternion).invert(),this.sunLocal.copy(r).applyQuaternion(this.invQ),d.cloud.update(o-d.delay,s,this.sunLocal,a));for(const d of[this.embers]){if(!d)continue;const p=d.material.uniforms;p.uAge.value=o,p.uScale.value=this.scale*.6,p.uPxScale.value=n,p.uSun.value=a}return o<this.life}addPlumes(t,e,n,a){const s=t.clone().normalize(),r=new P().crossVectors(s,Math.abs(s.y)<.9?il:new P(1,0,0)).normalize(),o=new P().crossVectors(s,r),l=this.group.quaternion.clone().invert(),c=Math.round(Math.min(7,Math.max(2,a/160))),u=Math.log10(1+e.energyMt);for(let h=0;h<c;h++){const d=.2+.6*Math.sqrt(Math.random()),p=(h+Math.random()*.7)/c*Math.PI*2,g=d*a/At,v=s.clone().multiplyScalar(Math.cos(g)).addScaledVector(r,Math.sin(g)*Math.cos(p)).addScaledVector(o,Math.sin(g)*Math.sin(p)).normalize(),m=new Vn;m.position.copy(v).multiplyScalar(At).sub(this.group.position).applyQuaternion(l),m.quaternion.copy(l).multiply(new Dn().setFromUnitVectors(il,v));const f=e.energyMt*(.15+.5*Math.random()),b=new aa(f,Math.min(35,6+5*u),Math.min(300,60+30*u),n,!0,!0);m.add(b.mesh),m.visible=!1,this.group.add(m),this.plumes.push({frame:m,cloud:b,delay:d*3.5})}}dispose(){this.group.removeFromParent(),this.group.traverse(t=>{const e=t;e.geometry?.dispose(),e.material?.dispose?.()})}}class Q_{constructor(t,e,n){this.cities=t;const a=t.length,s=new Float32Array(a*3),r=new Float32Array(a);this.alive=new Float32Array(a).fill(1),this.dry=new Float32Array(a).fill(1),t.forEach((l,c)=>{const u=l.dir.clone().multiplyScalar(At+.3);s.set([u.x,u.y,u.z],c*3),r[c]=2.5+Math.sqrt(l.pop0/1e6)*1.1});const o=new we;o.setAttribute("position",new Qt(s,3)),o.setAttribute("aSize",new Qt(r,1)),o.setAttribute("aAlive",new Qt(this.alive,1)),o.setAttribute("aDry",new Qt(this.dry,1)),this.mat=new oe({transparent:!0,depthWrite:!1,blending:en,uniforms:{uOpacity:{value:1},uTime:{value:0},uSunDir:e,uDayAlways:n,uDpr:{value:1}},vertexShader:`
         #include <common>
         #include <logdepthbuf_pars_vertex>
         uniform vec3 uSunDir; uniform float uDayAlways; uniform float uDpr;
