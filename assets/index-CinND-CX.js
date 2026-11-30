@@ -4429,7 +4429,7 @@ void main() {
       vec2 ax = vec2(sin(brg), cos(brg));
       float al = dot(q, ax), ac = dot(q, vec2(-ax.y, ax.x));
       float dl = length(vec2(al - clamp(al, -L * 0.5, L * 0.5), ac));  // distance to the rupture
-      if (dl < strongR * 1.6 + 50.0 || realAgeP < 20.0) {
+      if (dl < strongR * 1.6 + 50.0 || realAgeP < 22.0) {
         // a fault trace wanders: kinks at every scale, from tens of kilometres down to the scarp's own jogs
         float wig = (fbm(vec3(al * 0.003, seedP, 0.0), 0.0) - 0.5) * L * 0.08 + (fbm(vec3(al * 0.03, seedP * 1.7, 2.0), 0.0) - 0.5) * L * 0.012
                   + (vnoise(vec3(al * 0.3, seedP * 2.0, 1.0)) - 0.5) * 1.2;
@@ -4450,11 +4450,30 @@ void main() {
         emit += vec3(1.0, 0.33, 0.06) * burn * (0.7 + 0.5 * sin(uFxTime * 7.0 + rub * 20.0)) * mix(1.0, 0.4, day);
         col = mix(col, col * vec3(0.55, 0.5, 0.48), burn * 0.6);
         lightsKill = max(lightsKill, shake * 0.85);
-        // seismic waves rippling out over the first seconds
-        if (realAgeP < 20.0) {
-          float wr = realAgeP * (strongR * 4.0) / 6.0;
-          float ww = max(pixP * 2.0, strongR * 0.04);
-          emit += vec3(1.0, 0.78, 0.5) * (exp(-pow((dl - wr) / ww, 2.0)) + 0.5 * exp(-pow((dl - wr * 0.6) / ww, 2.0))) * (1.0 - smoothstep(3.0, 14.0, realAgeP)) * 0.5;
+        // seismic waves over the first seconds. They radiate from the whole rupture, so near it the fronts are
+        // oval and further out they round off; uneven ground wrinkles and lobes them and breaks them into streaks;
+        // a faint, fast P wave runs ahead of the strong S wave and a train of surface waves follows
+        if (realAgeP < 22.0) {
+          float dE = d;
+          float dw = mix(dl, dE, smoothstep(0.0, 1.0, dE / (L * 1.5 + 1.0)));
+          vec3 rdQ = normalize(dv - c * dot(dv, c) + 1e-6);
+          float lobeQ = fbm(rdQ * 2.5 + seedP, 0.0) - 0.5;
+          float wrinkleQ = fbm(vec3(q * 0.004, seedP), 0.0) - 0.5;
+          dw += (lobeQ * 0.14 + wrinkleQ * 0.09) * (dw + 60.0);
+          float sR = realAgeP * strongR * 4.0 / 6.0, pR = sR * 1.7;
+          float ww = max(pixP * 2.0, strongR * 0.03 + sR * 0.012);
+          float streakQ = smoothstep(0.3, 0.75, fbm(vec3(rdQ.xy * 14.0, realAgeP * 0.3) + rdQ.z * 7.0 + seedP, 0.0)) * (0.5 + fbm(vec3(q * 0.01, seedP + 3.0), 0.0));
+          float fadeQ = 1.0 - smoothstep(3.0, 16.0, realAgeP);
+          float waves = 0.3 * exp(-pow((dw - pR) / (ww * 0.7), 2.0))
+                      + (0.12 + 1.1 * streakQ) * exp(-pow((dw - sR) / ww, 2.0))
+                      + 0.45 * streakQ * exp(-pow((dw - sR * 0.82) / (ww * 1.3), 2.0))
+                      + 0.2 * exp(-pow((dw - sR * 0.66) / (ww * 1.6), 2.0));
+          emit += vec3(1.0, 0.75, 0.45) * waves * fadeQ * 0.45 * (1.0 - smoothstep(strongR * 3.0, strongR * 6.0, dw));
+          // dust shaken loose on land behind the fronts
+          if (dw < sR && land > 0.5) {
+            float wakeQ = exp(-(sR - dw) / (ww * 6.0)) * smoothstep(0.4, 0.75, fbm(lpP * 0.05, pixP * 0.05)) * fadeQ;
+            col = mix(col, vec3(0.45, 0.4, 0.33), wakeQ * 0.35);
+          }
         }
       }
   }
